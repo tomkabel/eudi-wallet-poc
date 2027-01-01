@@ -10,6 +10,42 @@ end-to-end and load harnesses and offline registry checks. Do not move or rename
 invokes `tests/e2e.sh` by path and shellchecks the globs `scripts/*.sh`,
 `tests/*.sh`, `tools/*.sh` and `demo/*.sh`.
 
+## Statutory age-threshold map (Python standard library, offline)
+
+The [map](../docs/age-thresholds.md) records project threshold metadata and
+inherited `[UNVERIFIED]` legal citations; validation does not establish legal
+correctness or authorize a predicate's use. Run these inside the required batch
+scope (use `batch-slice --` when not already in that scope):
+
+```sh
+python3 tests/check_age_threshold_map.py
+python3 -m unittest discover -s tests -p 'test_age_threshold_map.py'
+```
+
+Both commands are in `make test-py`, reached by `make check`. They need no
+third-party packages, network, wallet/verifier execution or build. The checker
+requires a positive integer `map_version`, all five inventory rows, citations,
+valid statuses, duty/predicate metadata, yes/no anonymous discharge and explicit
+evidence state. `[VERIFIED]` claims require a real `YYYY-MM-DD` verification date;
+`[UNVERIFIED]` rows may have no date. Historical version bumps remain a diff-review
+obligation.
+
+Literal coverage examines source/resource text under `verifier/go` and
+`app/src/main` (Go, Kotlin, Java, XML, JSON, JavaScript/TypeScript, C/C++ and Python).
+It includes comments, excludes test/testdata directories and conventional test
+filenames (`test_*`, `*_test`, `*Test`, `*Tests` before the extension), and ignores
+other source sets. It checks exact two-digit `age_over_NN` names, not dynamically
+constructed names, issuance or circuit acceptance.
+
+The focused suite tests independent synthetic tables and temporary copies of
+the real map, including both required seeded failures: deleting threshold 18's
+citation and adding `age_over_17` to a non-test Go file each return exit code 1.
+It also covers invalid versions/statuses/dates, missing rows, test-file
+exclusion, source resources, read errors and CLI diagnostics. Temporary trees
+stay under `tests/` and are removed after each test. For isolated reproduction,
+`--root PATH` selects a tree containing both source directories and
+`--map PATH` selects an absolute map or a path relative to that root.
+
 ## Carrier conformance runner
 
 `python3 tests/run_carrier_conformance.py --json /tmp/carrier-report.json` runs

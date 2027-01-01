@@ -113,6 +113,8 @@ test-go-fast:
 # The Python half of the transcript pin and the mint's device-key path. Run `make py-deps`
 # first, not whatever PyPI serves: the vectors are golden and uv.lock pins their inputs.
 test-py:
+	python3 tests/check_age_threshold_map.py
+	python3 -m unittest discover -s tests -p 'test_age_threshold_map.py'
 	python3 wallet/test_transcript.py
 	python3 issuer/test_mint_device_key.py
 	python3 issuer/test_mint_custody.py
