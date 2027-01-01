@@ -13,17 +13,24 @@ ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "tests/check_age_threshold_map.py"
 REAL_MAP = ROOT / "docs/age-thresholds.md"
 # Synthetic legal labels below are test data, not claims about any real law.
-FIXTURE = """# Synthetic map
-map_version: 1
-
-| Threshold | Legal citation | Mapped duty | Anonymous discharge | Status | Predicate relationship | Evidence | Verification date |
-|---|---|---|---|---|---|---|---|
-| 13 | Fixture law § 13 | Consent | no | unsupported | Outside set | [UNVERIFIED] synthetic source | — |
-| 16 | Fixture law § 16 | Unresolved limit | no | unsupported | Optional name only | [UNVERIFIED] synthetic source | — |
-| 18 | Fixture law § 18 | Establish age | no | mapped | age_over_18 | [UNVERIFIED] synthetic source | — |
-| 21 | Fixture law § 21 | Identify entrant | no | identification-only | age_over_21 | [UNVERIFIED] synthetic source | — |
-| 63 | Fixture note § 63 | Unresolved schedule | no | unsupported | age_over_63 | [UNVERIFIED] synthetic source | — |
-"""
+FIXTURE = (
+    "# Synthetic map\n"
+    "map_version: 1\n"
+    "\n"
+    "| Threshold | Legal citation | Mapped duty | Anonymous discharge | Status | "
+    "Predicate relationship | Evidence | Verification date |\n"
+    "|---|---|---|---|---|---|---|---|\n"
+    "| 13 | Fixture law § 13 | Consent | no | unsupported | Outside set | "
+    "[UNVERIFIED] synthetic source | — |\n"
+    "| 16 | Fixture law § 16 | Unresolved limit | no | unsupported | "
+    "Optional name only | [UNVERIFIED] synthetic source | — |\n"
+    "| 18 | Fixture law § 18 | Establish age | no | mapped | age_over_18 | "
+    "[UNVERIFIED] synthetic source | — |\n"
+    "| 21 | Fixture law § 21 | Identify entrant | no | identification-only | "
+    "age_over_21 | [UNVERIFIED] synthetic source | — |\n"
+    "| 63 | Fixture note § 63 | Unresolved schedule | no | unsupported | "
+    "age_over_63 | [UNVERIFIED] synthetic source | — |\n"
+)
 
 
 class AgeThresholdMapTests(unittest.TestCase):
@@ -313,7 +320,8 @@ class AgeThresholdMapTests(unittest.TestCase):
 
         with patch.object(Path, "read_bytes", denied):
             self.rejects(
-                "source verifier/go/claim.unknown: cannot read: synthetic unreadable source"
+                "source verifier/go/claim.unknown: cannot read: "
+                "synthetic unreadable source"
             )
 
     def test_directory_read_errors_are_reported(self):
@@ -380,7 +388,8 @@ class AgeThresholdMapTests(unittest.TestCase):
     def test_exact_two_digit_names_only(self):
         self.write(
             "verifier/go/example.go",
-            '"age_over_NN age_over_170 age_over_7 prefix_age_over_17 age_over_17_suffix"\n',
+            '"age_over_NN age_over_170 age_over_7 '
+            'prefix_age_over_17 age_over_17_suffix"\n',
         )
         self.assertEqual(checker.validate_age_threshold_map(self.root), [])
 
@@ -391,7 +400,8 @@ class AgeThresholdMapTests(unittest.TestCase):
     def test_new_row_covers_new_literal_after_version_bump(self):
         self.map.write_text(
             FIXTURE.replace("map_version: 1", "map_version: 2")
-            + "| 17 | Fixture § 17 | Age fact | no | mapped | age_over_17 | [UNVERIFIED] synthetic | — |\n",
+            + "| 17 | Fixture § 17 | Age fact | no | mapped | age_over_17 | "
+            "[UNVERIFIED] synthetic | — |\n",
             encoding="utf-8",
         )
         self.write("verifier/go/example.go", '"age_over_17"\n')

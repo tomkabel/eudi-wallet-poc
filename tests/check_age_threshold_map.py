@@ -83,8 +83,9 @@ def read_map(text: str) -> tuple[set[str], list[str]]:
     lines = text.splitlines()
     headers = [i for i, line in enumerate(lines) if tuple(cells(line)) == COLUMNS]
     if len(headers) != 1:
-        return set(), problems + [
-            "map: expected exactly one threshold table with the documented columns"
+        return set(), [
+            *problems,
+            "map: expected exactly one threshold table with the documented columns",
         ]
     start = headers[0] + 1
     if (
@@ -92,7 +93,7 @@ def read_map(text: str) -> tuple[set[str], list[str]]:
         or len(cells(lines[start])) != len(COLUMNS)
         or not all(re.fullmatch(r":?-{3,}:?", cell) for cell in cells(lines[start]))
     ):
-        return set(), problems + ["map: missing/malformed table separator"]
+        return set(), [*problems, "map: missing/malformed table separator"]
 
     thresholds: set[str] = set()
     for index in range(start + 1, len(lines)):
@@ -103,7 +104,7 @@ def read_map(text: str) -> tuple[set[str], list[str]]:
         if not line.endswith("|") or len(values) != len(COLUMNS):
             problems.append(f"map line {index + 1}: expected {len(COLUMNS)} cells")
             continue
-        row = dict(zip(COLUMNS, values))
+        row = dict(zip(COLUMNS, values, strict=False))
         threshold = row["Threshold"]
         prefix = f"map line {index + 1} (threshold {threshold or '?'})"
         if not re.fullmatch(r"[0-9]{2}", threshold):
@@ -126,7 +127,8 @@ def read_map(text: str) -> tuple[set[str], list[str]]:
             "[VERIFIED]" in evidence and "[UNVERIFIED]" in evidence
         ):
             problems.append(
-                f"{prefix}: evidence must start with [UNVERIFIED] or [VERIFIED], without conflicting states"
+                f"{prefix}: evidence must start with [UNVERIFIED] or [VERIFIED], "
+                "without conflicting states"
             )
         verification_date = row["Verification date"]
         if verified and not has_value(verification_date):
@@ -293,7 +295,8 @@ def main() -> int:
         print(f"ERROR: {problem}", file=sys.stderr)
     if not problems:
         print(
-            "Age-threshold map OK: version, rows, evidence dates and non-test literal coverage; "
+            "Age-threshold map OK: version, rows, evidence dates and "
+            "non-test literal coverage; "
             f"{len(binary_files)} binary files excluded"
         )
     return int(bool(problems))
