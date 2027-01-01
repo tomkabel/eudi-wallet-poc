@@ -143,21 +143,48 @@ class AgeThresholdMapTests(unittest.TestCase):
                 self.rejects(f"app/src/main/{name}:1: age_over_17 has no map row")
                 source.unlink()
 
-    def test_test_files_and_testdata_are_excluded(self):
+    def test_go_tests_fixtures_and_other_android_source_sets_are_excluded(self):
         for name in (
             "verifier/go/example_test.go",
             "verifier/go/testdata/example.go",
-            "verifier/go/tests/helper.go",
-            "verifier/go/test_example.go",
-            "app/src/main/ExampleTest.kt",
-            "app/src/main/ExampleTests.java",
-            "app/src/main/test/Example.kt",
-            "app/src/main/androidTest/Example.kt",
+            "verifier/go/nested/testdata/example.json",
             "app/src/test/Example.kt",
+            "app/src/androidTest/Example.kt",
             "app/src/local_mocks/Example.kt",
         ):
             self.write(name, '"age_over_17"\n')
         self.assertEqual(checker.validate_age_threshold_map(self.root), [])
+
+    def test_production_go_files_with_test_names_are_checked(self):
+        for name in (
+            "verifier/go/test_policy.go",
+            "verifier/go/tests/helper.go",
+            "verifier/go/test/helper.go",
+            "verifier/go/ExampleTest.go",
+        ):
+            with self.subTest(name=name):
+                source = self.write(name, '"age_over_17"\n')
+                result = self.cli()
+                self.assertEqual(result.returncode, 1, result)
+                self.assertIn(f"{name}:1: age_over_17 has no map row", result.stderr)
+                source.unlink()
+
+    def test_android_main_test_names_are_still_production_input(self):
+        for name in (
+            "app/src/main/DeviceSelfTest.kt",
+            "app/src/main/ExampleTests.java",
+            "app/src/main/test/Example.kt",
+            "app/src/main/testdata/Example.kt",
+            "app/src/main/androidTest/Example.kt",
+            "app/src/main/androidUnitTest/Example.kt",
+            "app/src/main/test_policy.kt",
+        ):
+            with self.subTest(name=name):
+                source = self.write(name, '"age_over_17"\n')
+                result = self.cli()
+                self.assertEqual(result.returncode, 1, result)
+                self.assertIn(f"{name}:1: age_over_17 has no map row", result.stderr)
+                source.unlink()
 
     def test_test_substrings_do_not_exclude_production_files(self):
         self.write("verifier/go/contest/latest.go", '"age_over_17"\n')

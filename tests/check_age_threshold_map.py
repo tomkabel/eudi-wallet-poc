@@ -22,7 +22,8 @@ COLUMNS = (
     "Verification date",
 )
 STATUSES = {"mapped", "identification-only", "unsupported"}
-SOURCE_TREES = (Path("verifier/go"), Path("app/src/main"))
+GO_SOURCE_TREE = Path("verifier/go")
+SOURCE_TREES = (GO_SOURCE_TREE, Path("app/src/main"))
 SOURCE_SUFFIXES = {
     ".go",
     ".kt",
@@ -39,7 +40,6 @@ SOURCE_SUFFIXES = {
     ".hpp",
     ".py",
 }
-TEST_DIRS = {"test", "tests", "testdata", "androidTest", "androidUnitTest"}
 LITERAL = re.compile(r"(?<![A-Za-z0-9_])age_over_([0-9]{2})(?![A-Za-z0-9_])")
 
 
@@ -136,10 +136,15 @@ def read_map(text: str) -> tuple[set[str], list[str]]:
 
 
 def is_test_file(relative: Path) -> bool:
-    return bool(TEST_DIRS.intersection(relative.parts)) or (
-        relative.stem.startswith("test_")
-        or relative.stem.endswith(("_test", "Test", "Tests"))
-    )
+    """Only Go's test suffix and fixture directories exclude scanned files.
+
+    Android test source sets are outside app/src/main, so names beneath main
+    must never be used to infer that a production input is a test.
+    """
+    if not relative.is_relative_to(GO_SOURCE_TREE):
+        return False
+    go_relative = relative.relative_to(GO_SOURCE_TREE)
+    return relative.name.endswith("_test.go") or "testdata" in go_relative.parts[:-1]
 
 
 def validate_age_threshold_map(root: Path, map_path: Path = MAP_PATH) -> list[str]:
