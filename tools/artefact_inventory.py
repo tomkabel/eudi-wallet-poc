@@ -98,9 +98,14 @@ WATCHES = {
     ),
     "registry-digital-credentials": (
         "`app`; `./gradlew :app:compileLocal_mocksKotlin` "
-        "(`DigitalCredentialsRegistrar`)",
-        "Compile-time integration for the registry libraries; no Play Services "
-        "or device registry round trip. Shared pin covers four modules.",
+        "(resolution of declared registry dependencies)",
+        "All four catalog aliases sharing this pin are declared as `app` "
+        "implementation dependencies in `app/build.gradle.kts`. Direct "
+        "registry-library API and runtime coverage are not established. "
+        "`DigitalCredentialsRegistrar` uses ordinary `androidx.credentials` "
+        "and Google Play Services identitycredentials APIs; the manifest action "
+        "string is not an API consumer. Changes to unused registry APIs may "
+        "go undetected.",
     ),
     "play-services-identity-credentials": (
         "`app`; `./gradlew :app:compileLocal_mocksKotlin` "
