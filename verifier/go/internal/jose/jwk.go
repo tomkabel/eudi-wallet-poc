@@ -44,9 +44,9 @@ func GenerateKey() (JWK, error) {
 	pub := priv.PublicKey().Bytes() // uncompressed point: 0x04 || x || y
 	return JWK{
 		Kty: "EC", Crv: "P-256",
-		X: base64.RawURLEncoding.EncodeToString(pub[1:33]),
-		Y: base64.RawURLEncoding.EncodeToString(pub[33:65]),
-		D: base64.RawURLEncoding.EncodeToString(priv.Bytes()),
+		X:   base64.RawURLEncoding.EncodeToString(pub[1:33]),
+		Y:   base64.RawURLEncoding.EncodeToString(pub[33:65]),
+		D:   base64.RawURLEncoding.EncodeToString(priv.Bytes()),
 		Alg: "ECDH-ES",
 	}, nil
 }
