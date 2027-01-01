@@ -13,6 +13,11 @@ not mirrored into this public fork.
 
 ## 1. The ZKP_08 position, stated conditionally (EE-ZKP-003)
 
+> **Publication-status refresh — 1 January 2027:** This section's older ACM
+> version-status account is historical. ENISA now lists v3 as applicable; the pinned
+> `ZKP_08` clause still names v2.0. See the [ZKP_08 tension report](analysis/ZKP08-TENSION-REPORT.md)
+> for the two readings, dated sources and re-check triggers.
+
 **This wallet does not assert unqualified `ZKP_08` compliance, and must not be assessed as
 claiming one.** ARF `ZKP_08` requires a ZKP scheme to rely solely on algorithms included in the
 ECCG Crypto Module (ACM). Whether Longfellow — the proof system this wallet ships through
