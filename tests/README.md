@@ -10,6 +10,33 @@ end-to-end and load harnesses and offline registry checks. Do not move or rename
 invokes `tests/e2e.sh` by path and shellchecks the globs `scripts/*.sh`,
 `tests/*.sh`, `tools/*.sh` and `demo/*.sh`.
 
+## Measurement evidence metadata (Story 6.6)
+
+`python3 tests/check_measurements.py` checks
+[MEASUREMENTS.md](../docs/MEASUREMENTS.md); an optional positional path checks a
+temporary document instead. `python3 -m unittest discover -s tests -p
+'test_measurements.py'` runs the isolated regression suite. Both use only the
+Python standard library and run under `make lint-measurements`, included in
+`lint` and therefore `make check`.
+
+The checker requires exactly one main table under `## The table`, its identity,
+requirement and result columns, and nonempty Baseline, Method, Assumptions and
+Confidence cells in every measurement table row, including supplemental tables.
+It rejects missing or duplicate headers, missing/invalid delimiters, empty tables
+and malformed row widths, with file/line and row/field diagnostics. Tables have
+one line per row, blank lines or headings around them, optional outer pipes and
+escaped literal pipes. Backtick and tilde fences are ignored; an unclosed fence
+fails. Regression controls cover the committed document, temporary copies with
+each missing evidence cell/column, structural bypasses, fenced examples, and CLI
+success/failure from a different working directory.
+
+This proves metadata presence and table structure only. It does not execute
+benchmark commands, validate numeric results or provenance, judge methods or
+statistical confidence, or ensure that every figure in prose has a nearby field
+set. Supplemental prose coverage needs reporting review. Explicit unmeasured
+states and descriptive `[UNVERIFIED]` evidence are valid; passing is not a claim
+that a measurement was performed or that an estimate is an observed result.
+
 ## Carrier conformance runner
 
 `python3 tests/run_carrier_conformance.py --json /tmp/carrier-report.json` runs
