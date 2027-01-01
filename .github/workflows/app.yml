@@ -109,27 +109,39 @@ jobs:
         run: |
           sudo chmod a+rw /dev/kvm
           # The runner image no longer puts the SDK tools on PATH.
-          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
+          printf '%s\n' "$ANDROID_HOME/cmdline-tools/latest/bin" "$ANDROID_HOME/platform-tools" "$ANDROID_HOME/emulator" >> "$GITHUB_PATH"
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
           sdkmanager 'emulator' 'system-images;android-35;google_apis;x86_64'
           echo no | avdmanager create avd --name invocation --package 'system-images;android-35;google_apis;x86_64' --device pixel_6
-          "$ANDROID_HOME/emulator/emulator" -avd invocation -no-window -no-audio -no-snapshot -gpu swiftshader > "$RUNNER_TEMP/invocation-emulator.log" 2>&1 &
-          adb wait-for-device
-          for _ in $(seq 1 120); do
-            if [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; then
-              adb shell input keyevent 82
+          emulator_log="$RUNNER_TEMP/invocation-emulator.log"
+          "$ANDROID_HOME/emulator/emulator" -avd invocation -no-window -no-audio -no-snapshot -gpu swiftshader > "$emulator_log" 2>&1 &
+          emulator_pid=$!
+          fail_runtime() {
+            echo "::error::$1"
+            cat "$emulator_log"
+            kill "$emulator_pid" 2>/dev/null || true
+            exit 1
+          }
+          boot_deadline=$((SECONDS + 240))
+          while (( SECONDS < boot_deadline )); do
+            kill -0 "$emulator_pid" 2>/dev/null || fail_runtime "Android emulator exited before boot completed"
+            boot_completed="$(timeout --kill-after=1s 5s adb shell getprop sys.boot_completed)" || boot_completed=''
+            kill -0 "$emulator_pid" 2>/dev/null || fail_runtime "Android emulator exited before boot completed"
+            if [ "${boot_completed//$'\r'/}" = 1 ]; then
+              timeout --kill-after=1s 10s adb shell input keyevent 82 || fail_runtime "Could not unlock Android emulator"
+              kill -0 "$emulator_pid" 2>/dev/null || fail_runtime "Android emulator exited during startup"
               exit 0
             fi
             sleep 2
           done
-          cat "$RUNNER_TEMP/invocation-emulator.log"
-          exit 1
+          fail_runtime "Android emulator did not complete boot within 240 seconds"
       - name: Install local_mocks
         run: ./gradlew :app:installLocal_mocks
       - name: AV invocation Android surface (English and Estonian)
         run: python3 -u tests/test_av_vci_android.py
       - name: Stop runtime
         if: always()
-        run: adb emu kill || true
+        run: timeout --kill-after=1s 10s "$ANDROID_HOME/platform-tools/adb" emu kill || true
 
   app-ok:
     name: app-ok
