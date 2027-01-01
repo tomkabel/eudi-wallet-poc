@@ -10,6 +10,21 @@ end-to-end and load harnesses and offline registry checks. Do not move or rename
 invokes `tests/e2e.sh` by path and shellchecks the globs `scripts/*.sh`,
 `tests/*.sh`, `tools/*.sh` and `demo/*.sh`.
 
+## Maven artefact inventory
+
+`make test-artefact-inventory` runs `python3 tools/artefact_inventory.py --check`
+and `python3 -m unittest discover -s tests -p 'test_artefact_inventory.py'`.
+These standard-library checks need no network, Maven payload downloads or Gradle.
+They check per-file coverage, exact declarations, missing licences, malformed
+JSON/schema/paths, duplicate paths, hashes/source labels, catalog mappings,
+changed inputs and read-only missing/stale/current output behavior using temporary
+fixtures. The target is also a prerequisite of `test-py`. The focused
+`artefact-inventory` job in `ci.yml` runs it on inventory input/output, generator,
+test, Makefile and workflow changes; `ci-ok` includes that job.
+See the [inventory](../docs/supply-chain/ARTEFACTS.md) for regeneration and the
+licence/provenance limits. These checks establish inventory consistency, not
+upstream licence validity, historical origin or dependency runtime compatibility.
+
 ## Carrier conformance runner
 
 `python3 tests/run_carrier_conformance.py --json /tmp/carrier-report.json` runs

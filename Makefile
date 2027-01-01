@@ -112,11 +112,17 @@ test-go-fast:
 
 # The Python half of the transcript pin and the mint's device-key path. Run `make py-deps`
 # first, not whatever PyPI serves: the vectors are golden and uv.lock pins their inputs.
-test-py:
+test-py: test-artefact-inventory
 	python3 wallet/test_transcript.py
 	python3 issuer/test_mint_device_key.py
 	python3 issuer/test_mint_custody.py
 	python3 sandbox/test_age.py
+
+# Ordinary offline Maven inventory drift and behavior checks; standard library only.
+.PHONY: test-artefact-inventory
+test-artefact-inventory:
+	python3 tools/artefact_inventory.py --check
+	python3 -m unittest discover -s tests -p 'test_artefact_inventory.py'
 
 # Everything that runs without the prover or an emulator: the lint job and ci.yml's fast job. Needs
 # the toolchains `make lint` lists; `make test-go-zk` and `make e2e` are the rest of CI.
