@@ -10,8 +10,8 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "tools"))
-import artefact_inventory as inventory  # noqa: E402
+sys.path.insert(0, str(ROOT))
+from tools import artefact_inventory as inventory  # noqa: E402
 
 
 class ArtefactInventoryTest(unittest.TestCase):
