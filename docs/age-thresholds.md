@@ -109,3 +109,7 @@ Run `python3 tests/check_age_threshold_map.py` and
 required batch scope. Both are included in `make test-py`, which is a prerequisite
 of `make check`. The validator checks row structure and literal coverage, not
 legal correctness, runtime behavior or dynamically constructed predicate names.
+It reads text in the two source roots regardless of extension, excludes and
+counts recognized binary formats, and fails on unknown encodings or read errors.
+The [test guide](../tests/README.md#statutory-age-threshold-map-python-standard-library-offline)
+defines the text encodings, binary boundary and Go test exclusions.

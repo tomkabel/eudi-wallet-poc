@@ -5,6 +5,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 import check_age_threshold_map as checker
 
@@ -69,6 +70,13 @@ class AgeThresholdMapTests(unittest.TestCase):
     def test_independent_fixture_passes_without_writes(self):
         self.write("verifier/go/example.go", 'var claim = "age_over_18"\n')
         self.write("app/src/main/Example.kt", 'val claim = "age_over_21"\n')
+        self.write("app/src/main/assets/claim", '"age_over_18"\n')
+        self.write("app/src/main/assets/wide.txt", "").write_bytes(
+            '"age_over_18"\n'.encode("utf-16")
+        )
+        self.write("app/src/main/assets/icon.png", "").write_bytes(
+            b"\x89PNG\r\n\x1a\n\x00binary asset"
+        )
 
         def snapshot():
             return {
@@ -142,6 +150,183 @@ class AgeThresholdMapTests(unittest.TestCase):
                 source = self.write(f"app/src/main/{name}", '"age_over_17"\n')
                 self.rejects(f"app/src/main/{name}:1: age_over_17 has no map row")
                 source.unlink()
+
+    def test_reviewed_source_extensions_are_checked_by_cli(self):
+        for name in (
+            "app/src/main/assets/age-check.html",
+            "app/src/main/aidl/example/Claim.aidl",
+            "verifier/go/iso.html",
+        ):
+            with self.subTest(name=name):
+                source = self.write(name, 'first line\n"age_over_17"\n')
+                try:
+                    result = self.cli()
+                    self.assertEqual(result.returncode, 1, result)
+                    self.assertIn(
+                        f"{name}:2: age_over_17 has no map row", result.stderr
+                    )
+                finally:
+                    source.unlink()
+
+    def test_unknown_extension_and_extensionless_text_are_checked_by_cli(self):
+        for name in (
+            "app/src/main/assets/claim.unfamiliar",
+            "app/src/main/assets/claim",
+            "verifier/go/claim.unfamiliar",
+            "verifier/go/claim",
+            "app/src/main/assets/text-named-binary.png",
+        ):
+            with self.subTest(name=name):
+                source = self.write(name, 'first line\n"age_over_17"\n')
+                try:
+                    result = self.cli()
+                    self.assertEqual(result.returncode, 1, result)
+                    self.assertIn(
+                        f"{name}:2: age_over_17 has no map row", result.stderr
+                    )
+                finally:
+                    source.unlink()
+
+    def test_common_unicode_encodings_keep_literal_line_numbers(self):
+        text = '// Päev\r\n"age_over_17"\r\n'
+        for encoding in (
+            "utf-8",
+            "utf-8-sig",
+            "utf-16",
+            "utf-16-le",
+            "utf-16-be",
+            "utf-32",
+            "utf-32-le",
+            "utf-32-be",
+        ):
+            for name in ("verifier/go/wide", "app/src/main/assets/wide.unfamiliar"):
+                with self.subTest(encoding=encoding, name=name):
+                    source = self.write(name, "")
+                    source.write_bytes(text.encode(encoding))
+                    try:
+                        result = self.cli()
+                        self.assertEqual(result.returncode, 1, result)
+                        self.assertIn(
+                            f"{name}:2: age_over_17 has no map row", result.stderr
+                        )
+                    finally:
+                        source.unlink()
+
+    def test_mapped_literals_pass_in_common_unicode_encodings(self):
+        for encoding in (
+            "utf-8",
+            "utf-8-sig",
+            "utf-16",
+            "utf-16-le",
+            "utf-16-be",
+            "utf-32",
+            "utf-32-le",
+            "utf-32-be",
+        ):
+            with self.subTest(encoding=encoding):
+                self.write("verifier/go/wide", "").write_bytes(
+                    '// Päev\n"age_over_18"\n'.encode(encoding)
+                )
+                self.assertEqual(checker.validate_age_threshold_map(self.root), [])
+
+    def test_big_endian_bom_text_keeps_literal_line_numbers(self):
+        for bom, encoding in (
+            (b"\xfe\xff", "utf-16-be"),
+            (b"\x00\x00\xfe\xff", "utf-32-be"),
+        ):
+            with self.subTest(encoding=encoding):
+                self.write("verifier/go/big-endian.unknown", "").write_bytes(
+                    bom + 'first line\n"age_over_17"\n'.encode(encoding)
+                )
+                result = self.cli()
+                self.assertEqual(result.returncode, 1, result)
+                self.assertIn(
+                    "big-endian.unknown:2: age_over_17 has no map row", result.stderr
+                )
+
+    def test_binary_assets_are_reported_and_not_treated_as_source(self):
+        assets = {
+            "app/src/main/assets/picture.png": b"\x89PNG\r\n\x1a\n\x00",
+            "app/src/main/assets/photo.jpg": b"\xff\xd8\xff",
+            "app/src/main/assets/picture.unknown": b"GIF89a\x00\xff",
+            "app/src/main/assets/picture": b"RIFF\x00\x00\x00\x00WEBP",
+            "verifier/go/fixture.zip": b"PK\x03\x04\x00",
+        }
+        for name, signature in assets.items():
+            # A binary payload may coincidentally contain an age-like byte string.
+            self.write(name, "").write_bytes(signature + b"age_over_17")
+        result = self.cli()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("5 binary files excluded", result.stdout)
+        self.assertEqual(result.stderr, "")
+
+    def test_binary_like_headers_do_not_hide_printable_text(self):
+        for prefix in ("wOFF", "OTTO", "GIF89a", "%PDF-1.7"):
+            with self.subTest(prefix=prefix):
+                self.write("verifier/go/header.unknown", prefix + '\n"age_over_17"\n')
+                result = self.cli()
+                self.assertEqual(result.returncode, 1, result)
+                self.assertIn(
+                    "header.unknown:2: age_over_17 has no map row", result.stderr
+                )
+
+    def test_invalid_text_and_unrecognized_binary_are_errors(self):
+        for data in (
+            b"\xff",
+            b"\xef\xbb\xbf\xff",
+            b"\xff\xfea",
+            b"\x00\x00\xfe\xff\x00",
+            b"\x00\x01\x02\x03\x04",
+            "Päev".encode("latin-1"),
+        ):
+            with self.subTest(data=data):
+                self.write("app/src/main/assets/bad.unknown", "").write_bytes(data)
+                result = self.cli()
+                self.assertEqual(result.returncode, 1, result)
+                self.assertIn(
+                    "source app/src/main/assets/bad.unknown: cannot read", result.stderr
+                )
+                self.assertNotIn("Traceback", result.stderr)
+                self.assertEqual(result.stdout, "")
+
+    def test_der_container_is_excluded_only_with_matching_length(self):
+        body = b"\x00" * 117 + b"age_over_17"
+        self.assertEqual(len(body), 128)
+        source = self.write("app/src/main/assets/container.unknown", "")
+        source.write_bytes(b"\x30\x81\x80" + body)
+        result = self.cli()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("1 binary files excluded", result.stdout)
+        source.write_bytes(b"\x30\x81\x81" + body)
+        result = self.cli()
+        self.assertEqual(result.returncode, 1, result)
+        self.assertIn("container.unknown: cannot read", result.stderr)
+
+    def test_source_io_errors_are_not_treated_as_binary(self):
+        source = self.write("verifier/go/claim.unknown", '"age_over_18"\n')
+        original = Path.read_bytes
+
+        def denied(path):
+            if path == source:
+                raise PermissionError("synthetic unreadable source")
+            return original(path)
+
+        with patch.object(Path, "read_bytes", denied):
+            self.rejects(
+                "source verifier/go/claim.unknown: cannot read: synthetic unreadable source"
+            )
+
+    def test_directory_read_errors_are_reported(self):
+        original = checker.os.walk
+
+        def denied(path, *, onerror):
+            onerror(
+                PermissionError(13, "synthetic denied directory", str(path / "blocked"))
+            )
+            yield from original(path, onerror=onerror)
+
+        with patch.object(checker.os, "walk", denied):
+            self.rejects("synthetic denied directory")
 
     def test_go_tests_fixtures_and_other_android_source_sets_are_excluded(self):
         for name in (
