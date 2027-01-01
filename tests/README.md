@@ -17,7 +17,10 @@ invokes `tests/e2e.sh` by path and shellchecks the globs `scripts/*.sh`,
 temporary document instead. `python3 -m unittest discover -s tests -p
 'test_measurements.py'` runs the isolated regression suite. Both use only the
 Python standard library and run under `make lint-measurements`, included in
-`lint` and therefore `make check`.
+`lint` and therefore `make check`. CI's `fast` job invokes `make lint-measurements`
+explicitly; it does not run the aggregate `make lint` or `make check` targets.
+`docs/MEASUREMENTS.md` is included in the workflow's Python path filter, so a
+measurement-document-only change also selects the fast job.
 
 The checker requires exactly one main table under `## The table`, its identity,
 requirement and result columns, and nonempty Baseline, Method, Assumptions and
@@ -25,10 +28,14 @@ Confidence cells in every measurement table row, including supplemental tables.
 It rejects missing or duplicate headers, missing/invalid delimiters, empty tables
 and malformed row widths, with file/line and row/field diagnostics. Tables have
 one line per row, blank lines or headings around them, optional outer pipes and
-escaped literal pipes. Backtick and tilde fences are ignored; an unclosed fence
-fails. Regression controls cover the committed document, temporary copies with
-each missing evidence cell/column, structural bypasses, fenced examples, and CLI
-success/failure from a different working directory.
+escaped literal pipes. Table candidates have a leading pipe, all four evidence
+column names or a delimiter-like row; ordinary paragraphs with inline pipes are
+ignored. Candidate tables still undergo strict header, delimiter and row checks,
+and prose cannot satisfy the required main-table check. Backtick and tilde fences
+are ignored; an unclosed fence fails. Regression controls cover the committed
+document, temporary copies with each missing evidence cell/column, structural
+bypasses, prose containing pipes, malformed tables without outer pipes, fenced
+examples, and CLI success/failure from a different working directory.
 
 This proves metadata presence and table structure only. It does not execute
 benchmark commands, validate numeric results or provenance, judge methods or

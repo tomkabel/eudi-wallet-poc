@@ -217,6 +217,84 @@ class MeasurementTests(unittest.TestCase):
             "missing required column 'Method'",
         )
 
+    def test_ordinary_paragraphs_with_pipes_are_not_tables(self):
+        for paragraph in (
+            "The field separator is written as `|` in this format.",
+            "The separator | appears literally in this sentence.",
+            r"An escaped separator \| is also ordinary prose.",
+            "The header example is `Baseline | Method | Assumptions | Confidence`.",
+            "Examples use `a | b` on one line\nand `c | d` on another line.",
+        ):
+            with self.subTest(paragraph=paragraph):
+                self.assertEqual(self.check(paragraph + "\n\n" + SAMPLE), [])
+                self.assertEqual(self.check(SAMPLE + "\n" + paragraph + "\n"), [])
+                self.assertEqual(
+                    self.check(
+                        SAMPLE.replace(
+                            "## The table\n\n", f"## The table\n\n{paragraph}\n\n"
+                        )
+                    ),
+                    [],
+                )
+
+    def test_prose_with_pipes_cannot_replace_the_required_main_table(self):
+        without_main = (
+            "# Measurements\n\n## The table\n\n"
+            "The field separator is written as `|` in this format.\n\n"
+            + SAMPLE[SAMPLE.index("## Supplemental") :]
+        )
+        self.assert_rejected(without_main, "main measurement table")
+
+    def test_optional_outer_pipes_retain_supplemental_table_validation(self):
+        text = "\n".join(
+            line[1:-1] if line.startswith("|") else line for line in SAMPLE.splitlines()
+        )
+        header = " phase | mean | Baseline | Method | Assumptions | Confidence "
+        delimiter = "---|---|---|---|---|---"
+        row = (
+            " capacity | estimate | Recorded host | Arithmetic | Ideal distribution "
+            "| [UNVERIFIED] deployment "
+        )
+        self.assertEqual(self.check(text), [])
+        main, heading, supplemental = text.partition("## Supplemental estimates")
+        for changed, diagnostic in (
+            (
+                supplemental.replace("| Arithmetic |", "| |"),
+                "row 1 'capacity': missing Method",
+            ),
+            (
+                supplemental.replace(delimiter + "\n", ""),
+                "malformed or missing table delimiter",
+            ),
+            (
+                supplemental.replace(delimiter, "broken delimiter"),
+                "malformed or missing table delimiter",
+            ),
+            (supplemental.replace(row, "capacity | estimate"), "malformed row"),
+            (
+                supplemental.replace(header + "\n", ""),
+                "missing required column 'Method'",
+            ),
+        ):
+            with self.subTest(diagnostic=diagnostic):
+                self.assert_rejected(main + heading + changed, diagnostic)
+
+    def test_optional_outer_pipes_do_not_hide_tables_without_metadata(self):
+        for delimiter in ("--- | ---", "-- | ---", "--- | invalid"):
+            with self.subTest(delimiter=delimiter):
+                problems = self.assert_rejected(
+                    SAMPLE + f"\nCost | Range\n{delimiter}\nCPU | estimate\n",
+                    "missing required column 'Method'",
+                )
+                if delimiter != "--- | ---":
+                    self.assertTrue(
+                        any(
+                            "malformed or missing table delimiter" in p
+                            for p in problems
+                        ),
+                        problems,
+                    )
+
     def test_escaped_pipes_optional_outer_pipes_and_alignment_are_supported(self):
         text = SAMPLE.replace("Device time", r"Device \| time `a\|b`")
         text = text.replace("|---|", "|:---:|")

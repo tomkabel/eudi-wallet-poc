@@ -3,6 +3,8 @@
 
 Tables use one line per row and are separated from prose by blank lines or
 headings. Outer pipes are optional; literal pipes in cells must be escaped.
+Table candidates have a leading pipe, an evidence header or a delimiter row;
+ordinary paragraphs containing inline pipes are ignored.
 Fenced code is ignored. This checks structure/presence, not evidence quality or
 the coverage of figures in prose.
 """
@@ -19,6 +21,7 @@ MAIN_COLUMNS = ("What", "Requirement or open item", "Result")
 HEADING = re.compile(r"^ {0,3}(#{1,6})\s+(.+?)\s*#*\s*$")
 FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
 DELIMITER = re.compile(r":?-{3,}:?")
+DELIMITER_CANDIDATE = re.compile(r":?-+:?")
 
 
 def _split_row(line: str) -> list[str] | None:
@@ -39,6 +42,24 @@ def _split_row(line: str) -> list[str] | None:
     if cells and not cells[-1]:
         cells.pop()
     return cells
+
+
+def _is_table_start(lines: list[str], index: int) -> bool:
+    """Recognize tables without requiring that their structure is already valid."""
+    cells = _split_row(lines[index])
+    if cells is None:
+        return False
+    if lines[index].lstrip().startswith("|"):
+        return True
+    names = {cell.casefold() for cell in cells}
+    if all(column.casefold() in names for column in EVIDENCE_COLUMNS):
+        return True
+    # Short or partly broken delimiters still identify malformed tables, as do
+    # orphan delimiters after header removal. Validation reports the defects.
+    following = _split_row(lines[index + 1]) if index + 1 < len(lines) else None
+    return any(
+        DELIMITER_CANDIDATE.fullmatch(cell) for cell in cells + (following or [])
+    )
 
 
 def _unfenced(lines: list[str]) -> tuple[list[str], int | None]:
@@ -138,7 +159,7 @@ def validate_measurements(document: Path = DEFAULT_DOCUMENT) -> list[str]:
                     main_headings.append(index + 1)
             index += 1
             continue
-        if _split_row(line) is None:
+        if not _is_table_start(lines, index):
             index += 1
             continue
 
