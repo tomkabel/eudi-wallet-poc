@@ -183,7 +183,7 @@ Consequences, stated plainly:
 | EE-POA-031 `false` predicates withheld | **Met.** A requested predicate held `false` is never returned: the user is told, and the relying party gets the no-match answer (OpenID4VP: nothing sent; DC API: `RESULT_CANCELED`; proximity: session terminated) |
 | EE-POA-032 one Wallet Unit; delete on revocation | **Not met.** No previous-unit disclosure, no EE-PoA deletion on Wallet Unit revocation |
 | EE-POA-003 rules applied to `eu.europa.ec.av.1` | **Met in the mock.** The AV attestation is issued as a batch of three in the same transaction as the EE-PoA, with the EE-PoA's epoch validity and no status reference, and is consumed and never-the-last under EE-POA-013 on every path |
-| EE-POA-024 AV preference for every relying party | **Not met.** No credential-preference logic between the two doctypes |
+| EE-POA-024 AV preference for every relying party | **Not met.** No credential-preference logic between the two doctypes. See [ordering policy and implementation limits](ATTESTATION-ORDERING.md) |
 | EE-ZKP-045a budget does not override EE-ZKP-055 | Not applicable today: no proximity Tier 2 path and no recorded pair measurement. Binds the first proximity ZK code |
 | EE-ZKP-055a unauthenticated requests | **Met.** `refusePlainFallback` also refuses when the request is not authenticated by `readerAuth` chaining to a trusted access CA. No access-CA anchors are configured, so every DC API and proximity request is unauthenticated: on a ZK-capable device an age request without a satisfiable ZK request is refused before consent |
 | EE-ZKP-062 relying-party clock | Not assessed: no wallet-side expiry gate was found on the presentation path; the RP-side check is the verifier's |
