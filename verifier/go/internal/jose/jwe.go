@@ -12,6 +12,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"strings"
 )
 
@@ -442,7 +443,11 @@ func concatKDF(z, alg, apu, apv []byte, keyLenBits int) ([]byte, error) {
 	otherinfo := make([]byte, 0, 4+len(alg)+4+len(apu)+4+len(apv)+4)
 	var u32 [4]byte
 	for _, info := range [][]byte{alg, apu, apv} {
-		binary.BigEndian.PutUint32(u32[:], uint32(len(info)))
+		size := uint64(len(info))
+		if size > math.MaxUint32 {
+			return nil, errors.New("jose: KDF input exceeds the 32-bit length prefix")
+		}
+		binary.BigEndian.PutUint32(u32[:], uint32(size))
 		otherinfo = append(otherinfo, u32[:]...)
 		otherinfo = append(otherinfo, info...)
 	}
