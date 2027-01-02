@@ -105,6 +105,10 @@ jobs:
           distribution: temurin
           java-version: 17
       - uses: gradle/actions/setup-gradle@748248ddd2a24f49513d8f472f81c3a07d4d50e1 # v4.4.4
+      - name: Build local_mocks
+        # Before the emulator boots: a build beside it starves the system UI, and the resulting
+        # "Pixel Launcher isn't responding" dialog covers the wallet.
+        run: ./gradlew :app:assembleLocal_mocks
       - name: Prepare Android 35 runtime
         run: |
           sudo chmod a+rw /dev/kvm
@@ -133,6 +137,8 @@ jobs:
             kill -0 "$emulator_pid" 2>/dev/null || fail_runtime "Android emulator exited before boot completed"
             if [ "${boot_completed//$'\r'/}" = 1 ]; then
               timeout --kill-after=1s 10s adb shell input keyevent 82 || fail_runtime "Could not unlock Android emulator"
+              # Another app's crash or ANR dialog must not cover the wallet under test.
+              timeout --kill-after=1s 10s adb shell settings put global hide_error_dialogs 1 || fail_runtime "Could not hide system error dialogs"
               kill -0 "$emulator_pid" 2>/dev/null || fail_runtime "Android emulator exited during startup"
               exit 0
             fi
