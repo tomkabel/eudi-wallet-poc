@@ -29,7 +29,7 @@ Each line names its judge. "Verified" means the judge was run locally and passed
 | C13 | Partly done: every mirrored file is pinned and records a licence (gate `mirror`). `gradle/verification-metadata.xml` does not cover `org.cose:cose-java` (it lists only `com.augustcellars.cose`), so the mirror pin is the only integrity check on it. The SNAPSHOT is not replaced. `com.signerry:androidawt` has no licence on record [UNVERIFIED]. | Gate `mirror`. Verified. |
 
 Found while implementing, not in the critique:
-- `util/Certificates.kt` still installs a trust-all `X509TrustManager` for gRPC in debuggable builds (the `local_mocks` build installed on phones included). It is frozen in the lint baseline, not fixed.
+- Debuggable builds (the `local_mocks` build installed on phones included) still install a trust-all `X509TrustManager` for gRPC. It lives in `app/src/debuggable` and is not compiled into a release.
 - A one-line Kotlin `HostnameVerifier { _, _ -> true }` does not trigger lint's `BadHostnameVerifier`; the lint gate does not cover that form.
 - `./gradlew spotlessCheck` fails on the base commit (ktlint unresolvable under `FAIL_ON_PROJECT_REPOS`); CI does not run it.
 

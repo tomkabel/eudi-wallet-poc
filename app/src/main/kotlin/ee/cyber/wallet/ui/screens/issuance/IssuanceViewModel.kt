@@ -9,9 +9,9 @@ import ee.cyber.wallet.AppConfig
 import ee.cyber.wallet.data.repository.DocumentRepository
 import ee.cyber.wallet.di.ApplicationScope
 import ee.cyber.wallet.domain.AppError
-import ee.cyber.wallet.domain.credentials.IssuanceRefused
 import ee.cyber.wallet.domain.credentials.CredentialType
 import ee.cyber.wallet.domain.credentials.DigitalCredentialsRegistrar
+import ee.cyber.wallet.domain.credentials.IssuanceRefused
 import ee.cyber.wallet.domain.credentials.OpenId4VCIManager
 import ee.cyber.wallet.domain.documents.CredentialDocument
 import ee.cyber.wallet.domain.documents.CredentialToDocumentMapper
@@ -23,12 +23,12 @@ import ee.cyber.wallet.domain.provider.MockIssuance
 import ee.cyber.wallet.domain.provider.ageverification.BatchAgeIssuer
 import ee.cyber.wallet.ui.mvi.MviViewModel
 import ee.cyber.wallet.ui.mvi.ViewEvent
-import kotlinx.coroutines.CancellationException
 import ee.cyber.wallet.ui.mvi.ViewSideEffect
 import ee.cyber.wallet.ui.mvi.ViewState
 import io.ktor.http.Url
-import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import org.slf4j.LoggerFactory
 import java.util.UUID
@@ -92,7 +92,8 @@ class IssuanceViewModel @Inject constructor(
     private val authenticated = MutableStateFlow(false)
 
     init {
-        logger.debug("bindingToken: \"{}\", credentialType: {}, deepLinked: {}, uri: {}", bindingToken, credentialType, deepLinked, uri)
+        // The binding token and the deep link (authorization code, state) are credentials: log presence only.
+        logger.debug("bindingToken present: {}, credentialType: {}, deepLinked: {}", bindingToken != null, credentialType, deepLinked)
         viewModelScope.launch {
             initialize()
         }
