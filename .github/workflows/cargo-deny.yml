@@ -23,7 +23,7 @@ jobs:
           persist-credentials: false
       - name: cargo deny check (advisories, sources)
         # Pinned by commit SHA (the tag ref is mutable; the SHA is not).
-        uses: EmbarkStudios/cargo-deny-action@3c6349835b2b7b196a839186cb8b78e02f7b5f25 # v2
+        uses: EmbarkStudios/cargo-deny-action@3c6349835b2b7b196a839186cb8b78e02f7b5f25 # v2.1.1
         with:
           command: check
           arguments: advisories sources --manifest-path verifier/zkverify-ffi/Cargo.toml
