@@ -1,5 +1,7 @@
 # Conformity note
 
+For the implemented ZKP scope and explicit exclusions, see [ZKP scope](ZKP-SCOPE.md).
+
 This file states where the wallet stands against
 [`EE-EUDIW-TS-1.0`](../spec/EE-EUDIW-TS-1.0.md)
 (content revision 1.7, 12 October 2026, edited in this repository; revision 1.5 was the ee-eudiw
