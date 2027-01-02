@@ -10,6 +10,68 @@ end-to-end and load harnesses and offline registry checks. Do not move or rename
 invokes `tests/e2e.sh` by path and shellchecks the globs `scripts/*.sh`,
 `tests/*.sh`, `tools/*.sh` and `demo/*.sh`.
 
+## Statutory age-threshold map (Python standard library, offline)
+
+The [map](../docs/age-thresholds.md) records project threshold metadata and
+inherited `[UNVERIFIED]` legal citations; validation does not establish legal
+correctness or authorize a predicate's use. Run these inside the required batch
+scope (use `batch-slice --` when not already in that scope):
+
+```sh
+python3 tests/check_age_threshold_map.py
+python3 -m unittest discover -s tests -p 'test_age_threshold_map.py'
+```
+
+Both commands are in `make test-py`, reached by `make check`, and run directly
+in CI's dedicated `age-threshold-map` job. Its `changes` filter covers the map,
+both Python files, `verifier/go/**`, `app/src/main/**`, `Makefile` and the workflow
+itself. The job is a required dependency of `ci-ok` and uses only checkout and
+Python setup, with no dependency install. The commands need no third-party
+packages, network, wallet/verifier execution or build. The checker
+requires a positive integer `map_version`, all five inventory rows, citations,
+valid statuses, duty/predicate metadata, yes/no anonymous discharge and explicit
+evidence state. `[VERIFIED]` claims require a real `YYYY-MM-DD` verification date;
+`[UNVERIFIED]` rows may have no date. Historical version bumps remain a diff-review
+obligation.
+
+Literal coverage reads every regular file under `verifier/go` and `app/src/main`
+without a filename-extension allowlist. HTML, AIDL, unknown extensions,
+extensionless files and comments are included. Only Go `*_test.go` files and
+files beneath Go `testdata` directories are excluded. All text in `app/src/main`
+remains input, including `*Test.kt` names and nested `test` directories; Android
+test source sets such as `app/src/test` lie outside the scanned roots. Directory
+symlinks are not traversed. File and directory read errors fail the check.
+
+The text/binary boundary is explicit:
+
+- UTF-8 is the default. UTF-8/16/32 byte-order marks are honored, with strict
+  decoding. Without a mark, NUL-interleaved UTF-16/32 is accepted when it decodes
+  to printable text/whitespace with ASCII content; the byte order with the most
+  ASCII characters wins. Use a BOM for unambiguous UTF-16/32. Diagnostics retain
+  decoded line numbers. Malformed or unsupported encodings fail the check.
+- BOM-declared Unicode and printable UTF-8 text take precedence over binary-looking
+  prefixes. Otherwise, binary files are identified by content headers, not extensions: PNG, JPEG,
+  GIF, ICO/CUR, OpenType/TrueType/WOFF fonts, PDF, ZIP, gzip, bzip2, xz, 7z, RAR,
+  ELF, WebAssembly, RIFF WebP/WAVE/AVI, and long-form DER sequences whose outer
+  length matches the file. These formats are excluded and counted in successful
+  CLI output; their contents are neither interpreted nor treated as source code.
+  Unknown binary data fails as unreadable text instead of being silently skipped.
+
+This is a literal check over decodable text, not a general file-format or
+encoding detector. It does not inspect binary/container contents, encoded or
+dynamically constructed names, issuance or circuit acceptance. It checks exact
+two-digit `age_over_NN` names.
+
+The focused suite tests independent synthetic tables and temporary copies of
+the real map, including both required seeded failures: deleting threshold 18's
+citation and adding `age_over_17` to a non-test Go file each return exit code 1.
+It also covers invalid versions/statuses/dates, missing rows, actual Go-test and
+fixture exclusion, production files with test-like names, arbitrary extensions,
+binary assets, Unicode encodings, read errors and CLI diagnostics. Temporary
+trees stay under `tests/` and are removed after each test. For isolated reproduction,
+`--root PATH` selects a tree containing both source directories and
+`--map PATH` selects an absolute map or a path relative to that root.
+
 ## Carrier conformance runner
 
 `python3 tests/run_carrier_conformance.py --json /tmp/carrier-report.json` runs

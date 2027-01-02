@@ -44,6 +44,7 @@ jobs:
       python: ${{ steps.filter.outputs.python }}
       e2e: ${{ steps.filter.outputs.e2e }}
       lint: ${{ steps.filter.outputs.lint }}
+      age_threshold_map: ${{ steps.filter.outputs.age_threshold_map }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -52,6 +53,14 @@ jobs:
         id: filter
         with:
           filters: |
+            age_threshold_map:
+              - 'docs/age-thresholds.md'
+              - 'tests/check_age_threshold_map.py'
+              - 'tests/test_age_threshold_map.py'
+              - 'verifier/go/**'
+              - 'app/src/main/**'
+              - 'Makefile'
+              - '.github/workflows/ci.yml'
             go_rust: &go_rust
               - 'verifier/**'
               - 'rp-kit/**'
@@ -104,6 +113,25 @@ jobs:
               - 'tests/e2e.sh'
               - 'pyproject.toml'
               - 'uv.lock'
+
+  age-threshold-map:
+    name: age threshold map (offline document checks)
+    needs: changes
+    if: needs.changes.outputs.age_threshold_map == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          path: eudi-wallet-poc
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: '3.12'
+      - name: Validate age-threshold map and regression cases (standard library only)
+        run: |
+          python3 tests/check_age_threshold_map.py
+          python3 -m unittest discover -s tests -p 'test_age_threshold_map.py'
 
   fast:
     name: fast (lint, vet, unit tests)
@@ -423,7 +451,7 @@ jobs:
     # job failed or was skipped; skipped (no matching paths) counts as success, failure or
     # cancelled does not.
     if: always()
-    needs: [changes, fast, lint, e2e]
+    needs: [changes, fast, lint, e2e, age-threshold-map]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
