@@ -60,7 +60,7 @@ def gate_mocks(root, files):
             for n, line in enumerate((root / f).read_text().splitlines(), 1):
                 if re.search(r"\b(class|object)\s+\w+Mock\b", line):
                     bad.append(f"{f}:{n}: mock class outside local_mocks: {line.strip()}")
-                if "aarmam.github.io" in line:
+                if re.search(r"\baarmam\.github\.io\b", line):
                     bad.append(f"{f}:{n}: mock status-list/trust URI outside local_mocks: {line.strip()}")
     return bad
 
