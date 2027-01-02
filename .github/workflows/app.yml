@@ -111,6 +111,10 @@ jobs:
           # The runner image no longer puts the SDK tools on PATH.
           printf '%s\n' "$ANDROID_HOME/cmdline-tools/latest/bin" "$ANDROID_HOME/platform-tools" "$ANDROID_HOME/emulator" >> "$GITHUB_PATH"
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          # avdmanager follows XDG_CONFIG_HOME (set on the runner image) but the emulator does not,
+          # so without one explicit directory the emulator cannot find the AVD just created.
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
           sdkmanager 'emulator' 'system-images;android-35;google_apis;x86_64'
           echo no | avdmanager create avd --name invocation --package 'system-images;android-35;google_apis;x86_64' --device pixel_6
           emulator_log="$RUNNER_TEMP/invocation-emulator.log"
