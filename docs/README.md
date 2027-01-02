@@ -14,6 +14,7 @@ imported from that repository at `e368fc1` and describe it as it stood then.
 | [RP-register contract](../rp-kit/REGISTER-CONTRACT.md) | Fail-closed Go interface, shared synthetic corpus, provisional HTTP seam, bounded cache and local controls |
 | [TARA adapter contract](../rp-kit/TARA-CONTRACT.md) | Parallel OIDC reference, registered test-client prerequisites, bounded runner and external BLOCKED evidence |
 | [`CONFORMITY.md`](CONFORMITY.md) | This wallet's conformity statement against the specification (`EE-ZKP-003`, `EE-ZKP-060`) |
+| [`TS13-CLAUSE-MAP.md`](TS13-CLAUSE-MAP.md) | Draft TS13 construct inventory at a pinned public base, with implementation-presence evidence, the scoped `zk-jwt` gap and unverified standards handoff |
 | [`MEASUREMENTS.md`](MEASUREMENTS.md) | The on-device measurement harness and its results table |
 | [`DEVELOPMENT.md`](DEVELOPMENT.md) | Building and running the ZK spine, and the checks that define green |
 | [`ARCHITECTURE.md`](ARCHITECTURE.md) | *ee-eudiw.* How the issuer, wallet, verifier and prover fit together, and the trust boundaries |
