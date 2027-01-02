@@ -13,6 +13,7 @@ imported from that repository at `e368fc1` and describe it as it stood then.
 | [RP-register interface proposal](../rp-kit/REGISTER-PROPOSAL.md) | Authority-facing lookup proposal, pinned ARF/TS5/TS6 mapping and gaps, synthetic reproduction and publication/service-owner review handoff |
 | [RP-register contract](../rp-kit/REGISTER-CONTRACT.md) | Fail-closed Go interface, shared synthetic corpus, provisional HTTP seam, bounded cache and local controls |
 | [TARA adapter contract](../rp-kit/TARA-CONTRACT.md) | Parallel OIDC reference, registered test-client prerequisites, bounded runner and external BLOCKED evidence |
+| [Parallel-path integration note](integration/PARALLEL-PATH.md) | Historical X-Road evidence and dated retrieved-copy observations, proposed-interface gaps, additive e-Residency / Digi-ID constraints, and separate Smart-ID / Mobile-ID authentication |
 | [`CONFORMITY.md`](CONFORMITY.md) | This wallet's conformity statement against the specification (`EE-ZKP-003`, `EE-ZKP-060`) |
 | [`MEASUREMENTS.md`](MEASUREMENTS.md) | The on-device measurement harness and its results table |
 | [`DEVELOPMENT.md`](DEVELOPMENT.md) | Building and running the ZK spine, and the checks that define green |
