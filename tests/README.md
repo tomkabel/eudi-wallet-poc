@@ -10,6 +10,18 @@ end-to-end and load harnesses and offline registry checks. Do not move or rename
 invokes `tests/e2e.sh` by path and shellchecks the globs `scripts/*.sh`,
 `tests/*.sh`, `tools/*.sh` and `demo/*.sh`.
 
+## JWE interoperability and response-key publication
+
+`go test -race ./internal/... ./oid4vp/...` from `verifier/go` includes the
+RFC 7518 Appendix C Concat KDF vector and four fixed jwcrypto 1.6.1 tokens
+(direct/wrapped, each with/without `apu`/`apv`). `jwe_jwcrypto_test.go` records
+the generator using the locked Python dependencies and existing RFC 7520 key.
+Malformed party information must return `ErrParse`; header tampering must fail.
+`make test-go-zk` also runs `TestPEMResponseKeyPublication` (SEC 1 / PKCS#8,
+both publication endpoints, stable thumbprints, no response algorithm on
+request-signing keys) and `TestResultExposesProvenClaims` (HTTP 200 and absent
+claims for unanswered sessions).
+
 ## Carrier conformance runner
 
 `python3 tests/run_carrier_conformance.py --json /tmp/carrier-report.json` runs

@@ -95,6 +95,9 @@ func TestResultExposesProvenClaims(t *testing.T) {
 	}
 	w2 := httptest.NewRecorder()
 	p.handleResult(w2, httptest.NewRequest(http.MethodGet, "/present/result/"+plain.ID, nil))
+	if w2.Code != http.StatusOK {
+		t.Fatalf("unanswered session status %d: %s", w2.Code, w2.Body.String())
+	}
 	if _, present := jsonBody(t, w2)["claims"]; present {
 		t.Fatalf("unanswered session exposed claims: %s", w2.Body.String())
 	}
