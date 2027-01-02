@@ -16,6 +16,7 @@ imported from that repository at `e368fc1` and describe it as it stood then.
 | [`CONFORMITY.md`](CONFORMITY.md) | This wallet's conformity statement against the specification (`EE-ZKP-003`, `EE-ZKP-060`) |
 | [`MEASUREMENTS.md`](MEASUREMENTS.md) | The on-device measurement harness and its results table |
 | [`DEVELOPMENT.md`](DEVELOPMENT.md) | Building and running the ZK spine, and the checks that define green |
+| [`MAINTENANCE-POSITION.md`](MAINTENANCE-POSITION.md) | Dated upstream evidence and historical R10 judgement, ancestry checks, dependency handling, proposed upgrade cadence and succession condition |
 | [`ARCHITECTURE.md`](ARCHITECTURE.md) | *ee-eudiw.* How the issuer, wallet, verifier and prover fit together, and the trust boundaries |
 | [`profiles/MSO-MDOC-ZK-OPENID4VP-PROFILE.md`](profiles/MSO-MDOC-ZK-OPENID4VP-PROFILE.md) | *ee-eudiw.* The `mso_mdoc_zk` OpenID4VP carrier as implemented, field by field |
 | [carrier-versions.json](profiles/carrier-versions.json) | Versioned carrier-rule derivations, source evidence and explicit ISO revision uncertainty; checked offline |
