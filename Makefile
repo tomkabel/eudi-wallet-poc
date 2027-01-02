@@ -1,4 +1,4 @@
-.PHONY: deps py-deps doctor bootstrap test-doctor keys publish-guard pin-gate lint lint-go lint-py lint-rust lint-kotlin lint-sh pki-gates test-go-fast test-go-zk test-py test-av-registry test-av-fixtures test-av-conformance test-carrier-conformance check e2e sandbox
+.PHONY: deps py-deps doctor bootstrap test-doctor keys publish-guard pin-gate lint lint-go lint-py lint-rust lint-kotlin lint-sh lint-measurements pki-gates test-go-fast test-go-zk test-py test-av-registry test-av-fixtures test-av-conformance test-carrier-conformance check e2e sandbox
 
 SHELL := /bin/bash
 
@@ -75,7 +75,7 @@ pin-gate:
 # gate are held by a baseline that may only shrink (tools/lint-baseline.json, app/detekt-baseline.xml,
 # spotless ratchetFrom in app/build.gradle.kts); anything new fails. Needs `make py-deps` (ruff,
 # pyright), cargo with ../longfellow-zk (clippy), JDK 17 and the Gradle caches (ktlint, detekt).
-lint: lint-go lint-py lint-rust lint-kotlin lint-sh
+lint: lint-go lint-py lint-rust lint-kotlin lint-sh lint-measurements
 
 lint-go:
 	cd verifier/go && unformatted="$$(gofmt -l .)" && if [ -n "$$unformatted" ]; then \
@@ -104,6 +104,11 @@ lint-kotlin:
 
 lint-sh:
 	shellcheck --severity=warning scripts/*.sh tests/*.sh tools/*.sh demo/*.sh
+
+# Offline evidence metadata and Markdown regression controls; stdlib only.
+lint-measurements:
+	python3 tests/check_measurements.py
+	python3 -m unittest discover -s tests -p 'test_measurements.py'
 
 # -race as in CI: these tests assert concurrency behaviour (session sweeps,
 # the reads limiter) that only the race detector exercises.

@@ -69,6 +69,7 @@ jobs:
               - 'sandbox/**'
               - 'tools/**'
               - 'demo/**'
+              - 'docs/MEASUREMENTS.md'
               - 'docs/profiles/av/**'
               - 'docs/profiles/AV-PROFILE-CLAUSE-REGISTRY.md'
               - 'docs/profiles/AV-PROFILE-FIXTURES.md'
@@ -166,6 +167,9 @@ jobs:
 
       - name: python compiles
         run: python3 -m compileall -q issuer verifier wallet tests sandbox
+
+      - name: Measurement evidence metadata and regression controls
+        run: make lint-measurements
 
       - name: AV profile registry (offline traceability and mutation controls)
         run: |
