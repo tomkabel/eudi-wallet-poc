@@ -111,6 +111,8 @@ android {
     // bindings from src/real, so no *Mock class is compiled into release, debug or local.
     sourceSets {
         listOf("release", "debug", "local").forEach { getByName(it).kotlin.srcDir("src/real/kotlin") }
+        // The trust-all TLS manager for self-signed dev backends; src/release has the no-op.
+        listOf("debug", "local", "local_mocks").forEach { getByName(it).kotlin.srcDir("src/debuggable/kotlin") }
     }
     // C14: lint is a security gate. These checks fail the build; findings already in the tree are
     // frozen in lint-baseline.xml, so only new ones fail. CI runs :app:lintRelease.
@@ -203,7 +205,7 @@ detekt {
     buildUponDefaultConfig = true
     config.setFrom("detekt.yml")
     baseline = file("detekt-baseline.xml")
-    source.setFrom("src/main/kotlin", "src/local_mocks/kotlin", "src/real/kotlin", "src/test/kotlin", "src/testLocal_mocks/kotlin")
+    source.setFrom("src/main/kotlin", "src/local_mocks/kotlin", "src/real/kotlin", "src/debuggable/kotlin", "src/release/kotlin", "src/test/kotlin", "src/testLocal_mocks/kotlin")
     parallel = true
 }
 
