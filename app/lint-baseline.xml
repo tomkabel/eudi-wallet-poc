@@ -707,28 +707,6 @@
 
     <issue
         id="TrustAllX509TrustManager"
-        message="`checkClientTrusted` is empty, which could cause insecure network traffic due to trusting arbitrary TLS/SSL certificates presented by peers"
-        errorLine1="    override fun checkClientTrusted(chain: Array&lt;X509Certificate>, authType: String) {}"
-        errorLine2="                 ~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/kotlin/ee/cyber/wallet/util/Certificates.kt"
-            line="24"
-            column="18"/>
-    </issue>
-
-    <issue
-        id="TrustAllX509TrustManager"
-        message="`checkServerTrusted` is empty, which could cause insecure network traffic due to trusting arbitrary TLS/SSL certificates presented by peers"
-        errorLine1="    override fun checkServerTrusted(chain: Array&lt;X509Certificate>, authType: String) {}"
-        errorLine2="                 ~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/kotlin/ee/cyber/wallet/util/Certificates.kt"
-            line="25"
-            column="18"/>
-    </issue>
-
-    <issue
-        id="TrustAllX509TrustManager"
         message="`checkServerTrusted` is empty, which could cause insecure network traffic due to trusting arbitrary TLS/SSL certificates presented by peers">
         <location
             file="$GRADLE_USER_HOME/caches/modules-2/files-2.1/org.bouncycastle/bcpkix-jdk18on/1.80/5277dfaaef2e92ce1d802499599a0ca7488f86e6/bcpkix-jdk18on-1.80.jar"/>
@@ -739,17 +717,6 @@
         message="`checkClientTrusted` is empty, which could cause insecure network traffic due to trusting arbitrary TLS/SSL certificates presented by peers">
         <location
             file="$GRADLE_USER_HOME/caches/modules-2/files-2.1/com.unboundid/unboundid-ldapsdk/6.0.5/34ca11ed3b36f945c48ceb8e601cc4e590dd4564/unboundid-ldapsdk-6.0.5.jar"/>
-    </issue>
-
-    <issue
-        id="CustomX509TrustManager"
-        message="Implementing a custom `X509TrustManager` is error-prone and likely to be insecure. It is likely to disable certificate validation altogether, and is non-trivial to implement correctly without calling Android&apos;s default implementation."
-        errorLine1="private class TrustAllX509TrustManager : X509TrustManager {"
-        errorLine2="              ~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/kotlin/ee/cyber/wallet/util/Certificates.kt"
-            line="23"
-            column="15"/>
     </issue>
 
     <issue
