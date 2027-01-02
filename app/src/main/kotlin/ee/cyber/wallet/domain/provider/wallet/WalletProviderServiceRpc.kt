@@ -70,7 +70,7 @@ class WalletProviderServiceRpc(
     }
 
     override suspend fun activateInstance(personalDataAccessToken: ByteArray, credentials: WalletInstanceCredentials): Unit = rpc {
-        logger.debug("activateInstance: {}", personalDataAccessToken.toByteString())
+        logger.debug("activateInstance")
         protectedService()
             .activateInstance(
                 activateInstanceRequest {
