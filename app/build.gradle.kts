@@ -185,7 +185,7 @@ dependencyLocking {
 // `spotlessApply` on the whole tree would touch 30 files.) The ref is the commit before this gate
 // landed; CI needs history for it (fetch-depth: 0). Move it forward only when the tree is clean.
 spotless {
-    ratchetFrom("223b1db3169473e651521c66590f779f6fdbc9d0")
+    ratchetFrom("1363afd522c7d43d480bf8d86d961b3c722f03d6")
     kotlin {
         target("**/*.kt")
         targetExclude("${layout.buildDirectory}/**/*.kt")
