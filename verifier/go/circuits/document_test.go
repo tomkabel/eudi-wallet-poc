@@ -91,7 +91,9 @@ func TestSignedDocumentDeprecation(t *testing.T) {
 		dep.DeprecatedOn = "2026-01-01"
 		d.Circuits = append(d.Circuits, dep)
 	})
-	r, e := ValidateDocument(b, k, pinnedRevision, time.Date(2026, 11, 13, 0, 0, 0, 0, time.UTC))
+	// Pin the live expiry clock too: ValidateDocument leaves it on time.Now, which outlives the fixture.
+	clock := func() time.Time { return time.Date(2026, 11, 13, 0, 0, 0, 0, time.UTC) }
+	r, e := ValidateDocumentWithClock(b, k, pinnedRevision, clock, clock)
 	if e != nil || len(r.Accepted()) != 1 {
 		t.Fatalf("deprecation transition: %v", e)
 	}
