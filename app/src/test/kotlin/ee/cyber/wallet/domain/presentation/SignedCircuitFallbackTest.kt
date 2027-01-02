@@ -104,7 +104,7 @@ class SignedCircuitFallbackTest {
                 }
             }
             assertFalse(list.accepted(forged, now), "same id cannot hide changed hash or block parameters")
-            assertEquals(null, RegistryZkSystem(native) { list }.getMatchingSystemSpec(listOf(forged), emptyList()))
+            assertEquals(null, RegistryZkSystem.create(native, { Result.success(list) }, { now }).getMatchingSystemSpec(listOf(forged), emptyList()))
         }
         assertFalse(list.accepted(native.systemSpecs.first(), Instant.parse("2027-01-01T00:00:00Z")))
         val empty = RegistryZkSystem(native) { null }
@@ -130,7 +130,7 @@ class SignedCircuitFallbackTest {
             root["circuits"] = JsonArray(circuits + JsonObject(circuits.first().jsonObject + ("deprecated_on" to JsonPrimitive("2026-01-01"))))
         }
         val list = SignedCircuitList.validate(fixture.first, fixture.second, SignedCircuitList.WALLET_ARTIFACT, now)
-        val system = RegistryZkSystem(LongfellowZkSystem().apply { addDefaultCircuits() }) { list }
+        val system = RegistryZkSystem.create(LongfellowZkSystem().apply { addDefaultCircuits() }, { Result.success(list) }, { now })
         assertEquals(1, system.systemSpecs.size)
     }
 
