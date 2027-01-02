@@ -362,6 +362,16 @@ func checkLongfellowRev(linked, revFile string) error {
 	return nil
 }
 
+// loadResponseKey adds response metadata without changing generic PEM key loading.
+func loadResponseKey(pemBytes []byte) (*jose.JWK, error) {
+	key, err := jose.LoadPEMKey(pemBytes)
+	if err != nil {
+		return nil, err
+	}
+	key.Alg = "ECDH-ES"
+	return key, nil
+}
+
 func main() {
 	addr := flag.String("addr", ":8080", "listen address")
 	registryPath := flag.String("registry", "circuits.json", "signed pinned circuit registry (ADR-006)")
@@ -470,7 +480,7 @@ func main() {
 			if err != nil {
 				log.Fatalf("response key: %v", err)
 			}
-			responseKey, err = jose.LoadPEMKey(pemBytes)
+			responseKey, err = loadResponseKey(pemBytes)
 			if err != nil {
 				log.Fatalf("response key %s: %v", *responseKeyFile, err)
 			}
@@ -660,9 +670,7 @@ func main() {
 	// generated at startup (or loaded with -response-key-file), so this is
 	// stable for the life of the process.
 	if responseKey != nil {
-		mux.HandleFunc("/present/jwks.json", func(w http.ResponseWriter, r *http.Request) {
-			writeJSON(w, http.StatusOK, jose.JWKSet{Keys: []jose.JWK{responseKey.Public()}})
-		})
+		mux.HandleFunc("/present/jwks.json", p.handleJWKS)
 	}
 	// The ISO 18013-7 Annex C path only exists when an origin is configured:
 	// without one the handover has nothing to bind and every session it could

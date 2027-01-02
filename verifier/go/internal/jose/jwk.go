@@ -1,7 +1,7 @@
 // Package jose implements exactly the JWE profile the OpenID4VP
 // direct_post.jwt response needs, and refuses everything else (ADR-003):
 //
-//	alg=ECDH-ES+A256KW, enc=A256GCM, compact serialization, P-256 keys only.
+//	alg=ECDH-ES or ECDH-ES+A256KW, enc=A256GCM, compact serialization, P-256 keys only.
 //
 // Zero third-party dependencies, like internal/cborsub: the accepted surface
 // is closed by construction and pinned to published RFC vectors.
@@ -29,6 +29,10 @@ type JWK struct {
 	D   string `json:"d,omitempty"` // private; accepted in memory, never published
 	Kid string `json:"kid,omitempty"`
 	Use string `json:"use,omitempty"`
+	// Alg is the JOSE algorithm the key is intended for. HAIP 1.0 publishes it
+	// as "ECDH-ES"; a key handed to a wallet without it forces the wallet to
+	// guess the profile, and the conformant wallet refuses instead of guessing.
+	Alg string `json:"alg,omitempty"`
 }
 
 // GenerateKey makes a fresh P-256 response key as a JWK.
@@ -40,9 +44,10 @@ func GenerateKey() (JWK, error) {
 	pub := priv.PublicKey().Bytes() // uncompressed point: 0x04 || x || y
 	return JWK{
 		Kty: "EC", Crv: "P-256",
-		X: base64.RawURLEncoding.EncodeToString(pub[1:33]),
-		Y: base64.RawURLEncoding.EncodeToString(pub[33:65]),
-		D: base64.RawURLEncoding.EncodeToString(priv.Bytes()),
+		X:   base64.RawURLEncoding.EncodeToString(pub[1:33]),
+		Y:   base64.RawURLEncoding.EncodeToString(pub[33:65]),
+		D:   base64.RawURLEncoding.EncodeToString(priv.Bytes()),
+		Alg: "ECDH-ES",
 	}, nil
 }
 
