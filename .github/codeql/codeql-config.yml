@@ -1,0 +1,8 @@
+name: CodeQL paths
+
+# Neither path ships. Keep this list to code where the finding is the point of the file.
+paths-ignore:
+  # Vendored BMad skills: their tests chmod temporary files on purpose.
+  - .claude/skills
+  # Mints deliberately weak certificates (RSA-1024, SHA-1) that both verifiers must refuse.
+  - tools/build_trust_vectors.py

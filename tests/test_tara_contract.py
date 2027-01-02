@@ -604,6 +604,7 @@ class ContractTests(unittest.TestCase):
 
                     with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
                         context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+                        context.minimum_version = ssl.TLSVersion.TLSv1_2
                         context.load_cert_chain(pem, key)
                         server.socket = context.wrap_socket(
                             server.socket, server_side=True
