@@ -28,7 +28,7 @@ class ArtefactInventoryTest(unittest.TestCase):
         return json.dumps({"artifacts": list(entries or [self.entry])}).encode()
 
     def cli(self, root, *args):
-        return subprocess.run(
+        return subprocess.run(  # noqa: S603 - fixed repository script with this interpreter
             [
                 sys.executable,
                 str(ROOT / "tools/artefact_inventory.py"),
