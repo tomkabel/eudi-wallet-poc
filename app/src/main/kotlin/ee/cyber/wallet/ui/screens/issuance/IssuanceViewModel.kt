@@ -92,7 +92,8 @@ class IssuanceViewModel @Inject constructor(
     private val authenticated = MutableStateFlow(false)
 
     init {
-        logger.debug("bindingToken: \"{}\", credentialType: {}, deepLinked: {}, uri: {}", bindingToken, credentialType, deepLinked, uri)
+        // The binding token and the deep link (authorization code, state) are credentials: log presence only.
+        logger.debug("bindingToken present: {}, credentialType: {}, deepLinked: {}", bindingToken != null, credentialType, deepLinked)
         viewModelScope.launch {
             initialize()
         }
