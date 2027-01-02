@@ -62,7 +62,7 @@ class AgeThresholdMapTests(unittest.TestCase):
         self.map.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
     def cli(self, *arguments):
-        return subprocess.run(
+        return subprocess.run(  # noqa: S603 - fixed repository script with this interpreter
             [sys.executable, "-B", str(SCRIPT), "--root", str(self.root), *arguments],
             cwd=self.root,
             text=True,
@@ -550,7 +550,7 @@ class AgeThresholdMapTests(unittest.TestCase):
                 self.assertEqual(result.stderr, "")
 
     def test_cli_default_root_is_independent_of_working_directory(self):
-        result = subprocess.run(
+        result = subprocess.run(  # noqa: S603 - fixed repository script with this interpreter
             [sys.executable, "-B", str(SCRIPT)],
             cwd=self.root,
             text=True,
