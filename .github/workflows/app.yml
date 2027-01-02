@@ -136,9 +136,20 @@ jobs:
             boot_completed="$(timeout --kill-after=1s 5s adb shell getprop sys.boot_completed)" || boot_completed=''
             kill -0 "$emulator_pid" 2>/dev/null || fail_runtime "Android emulator exited before boot completed"
             if [ "${boot_completed//$'\r'/}" = 1 ]; then
-              timeout --kill-after=1s 10s adb shell input keyevent 82 || fail_runtime "Could not unlock Android emulator"
-              # Another app's crash or ANR dialog must not cover the wallet under test.
-              timeout --kill-after=1s 10s adb shell settings put global hide_error_dialogs 1 || fail_runtime "Could not hide system error dialogs"
+              # boot_completed comes before the first-boot work is done: the launcher and the setup app
+              # can still stop responding, and their dialogs cover the wallet. Hide new dialogs, let
+              # the boot broadcasts drain, then close any dialog that was already up.
+              settle_deadline=$((SECONDS + 240))
+              device() {
+                until timeout --kill-after=1s 20s adb shell "$@"; do
+                  (( SECONDS < settle_deadline )) || fail_runtime "Android emulator did not settle: $*"
+                  sleep 2
+                done
+              }
+              device settings put global hide_error_dialogs 1
+              timeout --kill-after=1s 180s adb shell am wait-for-broadcast-idle || echo "::warning::boot broadcasts still running after 180 seconds"
+              device am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS
+              device input keyevent 82
               kill -0 "$emulator_pid" 2>/dev/null || fail_runtime "Android emulator exited during startup"
               exit 0
             fi
