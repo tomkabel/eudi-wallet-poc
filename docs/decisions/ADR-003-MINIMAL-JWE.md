@@ -1,6 +1,7 @@
 # ADR-003 — Response encryption is a hand-rolled minimal JWE, in-house
 
 **Status:** accepted, 25 September 2026.
+Amended 2 January 2027 for direct ECDH-ES interoperability.
 
 ## Context
 
@@ -21,11 +22,16 @@ ISO dcapi path.
 `internal/jose` implements exactly the profile OpenID4VP response encryption
 needs, and fails closed on everything else:
 
-- `alg=ECDH-ES+A256KW` (ephemeral-static ECDH on P-256, AES-256 Key Wrap per
-  RFC 3394) and `enc=A256GCM`; compact serialization only; single recipient;
+- `alg=ECDH-ES` (direct ephemeral-static ECDH on P-256) or
+  `alg=ECDH-ES+A256KW` (AES-256 Key Wrap per RFC 3394), with `enc=A256GCM`;
+  compact serialization only; single recipient;
   no `zip`, no `jku`/`x5u` key sources, no unprotected header. Every other
   `alg`, `enc`, curve or key type is `ErrUnsupported`, never a fallback.
 - Keys are EC P-256 only. A JWK with any other `kty`/`crv` does not parse.
+- Concat KDF follows RFC 7518 §4.6.2: AlgorithmID is `enc` for direct
+  agreement and `alg` for wrapping. Decoded `apu` and `apv` are the
+  length-prefixed party information; absent members mean empty values.
+  Both encryptors omit these members and derive with empty party information.
 - The epk in the protected header is the ephemeral *public* key; a header
   carrying `d` is rejected — an ephemeral private key on the wire is either an
   attack or an implementation bug, and both are the same refusal.
@@ -37,14 +43,18 @@ needs, and fails closed on everything else:
 
 Correctness is pinned to published vectors, not our own round-trips:
 RFC 7638-style thumbprint over a known RFC 7520 §5.5 key, RFC 3394 §4.6 for
-the wrap, and RFC 7520 §4.7 for the ECDH-ES key agreement that feeds it.
+the wrap, and RFC 7518 Appendix C for the Concat KDF. Fixed jwcrypto 1.6.1
+tokens independently check both modes, with and without party information
+(`jwe_jwcrypto_test.go` records the generator).
 
 ## Key lifecycle
 
 - The verifier generates an EC P-256 response key at startup unless
-  `-response-key-file` names a PEM (SEC 1 / PKIX) file, which it loads
+  `-response-key-file` names a PEM (SEC 1 / PKCS#8) file, which it loads
   instead — restart-stable thumbprints, so a session's transcript stays
   verifiable across the verifier's own restarts within the session TTL.
+  Both paths set `alg=ECDH-ES` on the response key. Generic PEM loading for
+  request-signing and root keys does not add that response algorithm.
 - The public half is published twice: `GET /present/jwks.json` for clients
   that fetch keys, and inline as the authorization request's
   `client_metadata.jwks` member, so a wallet never needs a second fetch. Both
@@ -58,7 +68,7 @@ the wrap, and RFC 7520 §4.7 for the ECDH-ES key agreement that feeds it.
 ## Consequences
 
 - The JWE decode path is ~400 lines we own, including its bugs. Accepted: the
-  profile is one `alg`/`enc` pair, the vectors are committed, and the
+  profile is two key-agreement modes with one `enc`, the vectors are committed, and the
   alternative (a full JOSE dependency for one profile) is the same trade
   ADR-002 rejected.
 - Python-side, the wallet encrypts with `jwcrypto`. That is a deviation from
@@ -82,7 +92,7 @@ the wrap, and RFC 7520 §4.7 for the ECDH-ES key agreement that feeds it.
 - **No encryption, keep `direct_post`**: HAIP-mandatory and the ~360 KB proof
   makes responses worth protecting; keeping it as the default would leave the
   strongest link on the interop path as an option nobody enables.
-- **Direct JWE (`alg=ECDH-ES`) without key wrap**: fewer moving parts, but
-  A256GCM direct key agreement fixes the CEK to the curve output and the
-  OpenID4VP/HAIP profile mandates `ECDH-ES+A256KW`; supporting both doubles
-  the accepted surface for no interoperability gain.
+- **Wrapped-only JWE**: the initial decision omitted direct `ECDH-ES`.
+  The amendment accepts direct agreement for HAIP interoperability while
+  retaining wrapped-mode compatibility. Direct mode derives the CEK through
+  Concat KDF and requires an empty encrypted-key segment.

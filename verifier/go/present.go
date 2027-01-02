@@ -105,6 +105,10 @@ type clientMetadata struct {
 	JWKS *jose.JWKSet `json:"jwks,omitempty"`
 }
 
+func (p *presenter) handleJWKS(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, http.StatusOK, jose.JWKSet{Keys: []jose.JWK{p.responseKey.Public()}})
+}
+
 func (p *presenter) request(s *oid4vp.Session) authorizationRequest {
 	req := authorizationRequest{
 		ResponseType: "vp_token",
