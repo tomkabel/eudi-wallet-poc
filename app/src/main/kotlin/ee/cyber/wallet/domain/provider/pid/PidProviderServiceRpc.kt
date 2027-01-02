@@ -45,7 +45,7 @@ class PidProviderServiceRpc(
     }
 
     override suspend fun bindInstance(bindingToken: String): InstanceBinding = rpc {
-        logger.debug("bindInstance: $bindingToken")
+        logger.debug("bindInstance")
         eePidIssuanceService()
             .bindInstance(
                 bindInstanceRequest {
@@ -61,7 +61,7 @@ class PidProviderServiceRpc(
     }
 
     override suspend fun issuePid(sessionToken: ByteArray, requests: Map<AttestationType, AttestationRequest>): List<Attestation> = rpc {
-        logger.debug("issuePid: {}, {}", sessionToken.toByteString(), requests)
+        logger.debug("issuePid: {}", requests.keys)
         eePidIssuanceService()
             .issuePid(
                 issuePidRequest {
