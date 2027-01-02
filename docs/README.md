@@ -48,6 +48,7 @@ imported from that repository at `e368fc1` and describe it as it stood then.
 | [`decisions/ADR-008-CARRIER-PATH-PLACEMENT.md`](decisions/ADR-008-CARRIER-PATH-PLACEMENT.md) | DC API as the mandated ZK path, the OpenID4VP carrier as profiled-but-unofficial, with named enforcement points |
 | [`analysis/OPENID4VP-MSO-MDOC-ZK-CARRIER.md`](analysis/OPENID4VP-MSO-MDOC-ZK-CARRIER.md) | *ee-eudiw.* The de-facto `mso_mdoc_zk` carrier in OpenID4VP |
 | [`analysis/REV-1.6-OPEN-ITEMS-RESEARCH.md`](analysis/REV-1.6-OPEN-ITEMS-RESEARCH.md) | Research on spec rev 1.6's open items: the 29 February rule and the external anchors of the 18 new requirements |
+| [`analysis/ZKP-OUT-OF-SCOPE-NOTES.md`](analysis/ZKP-OUT-OF-SCOPE-NOTES.md) | ZKP_03, ZKP_04 and ACP_03 exclusions: pinned ARF quotations, missing capabilities and reasons; out of scope and not planned work |
 | [`analysis/ZKP08-ANALYSIS.md`](analysis/ZKP08-ANALYSIS.md) | *ee-eudiw.* ARF `ZKP_08` against the Agreed Cryptographic Mechanisms |
 | [`planning/APP-STORE-DISTRIBUTION-TODO.md`](planning/APP-STORE-DISTRIBUTION-TODO.md) | TODO: Play Store feasibility (demo-only), blockers in the repo, and the path to a store-acceptable `sandbox` build |
 | [`planning/EE-EUDIW-ZK-IMPORT-PLAN.md`](planning/EE-EUDIW-ZK-IMPORT-PLAN.md) | The plan that brought the specification and the ZK spine into this repository |
