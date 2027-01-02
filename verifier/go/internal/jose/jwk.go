@@ -1,7 +1,7 @@
 // Package jose implements exactly the JWE profile the OpenID4VP
 // direct_post.jwt response needs, and refuses everything else (ADR-003):
 //
-//	alg=ECDH-ES+A256KW, enc=A256GCM, compact serialization, P-256 keys only.
+//	alg=ECDH-ES or ECDH-ES+A256KW, enc=A256GCM, compact serialization, P-256 keys only.
 //
 // Zero third-party dependencies, like internal/cborsub: the accepted surface
 // is closed by construction and pinned to published RFC vectors.

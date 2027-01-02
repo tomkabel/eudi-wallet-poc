@@ -127,13 +127,13 @@ func aesKeyUnwrap(kek, in []byte) ([]byte, error) {
 	return r, nil
 }
 
-// parseHeader decodes and checks the received JOSE header: the only shape this
-// package will emit, with members whose mere presence is a refusal.
-
-func parseHeader(raw []byte) (epk JWK, alg string, err error) {
+// parseHeader checks the received JOSE header and decodes its party information.
+func parseHeader(raw []byte) (epk JWK, alg string, apu, apv []byte, err error) {
 	var h struct {
 		Alg string          `json:"alg"`
 		Enc string          `json:"enc"`
+		Apu string          `json:"apu"`
+		Apv string          `json:"apv"`
 		Epk *JWK            `json:"epk"`
 		Kid string          `json:"kid"`
 		Zip string          `json:"zip"`
@@ -143,24 +143,32 @@ func parseHeader(raw []byte) (epk JWK, alg string, err error) {
 		Jwk json.RawMessage `json:"jwk"`
 	}
 	if err := json.Unmarshal(raw, &h); err != nil {
-		return JWK{}, "", fmt.Errorf("%w: header is not valid JSON: %v", ErrParse, err)
+		return JWK{}, "", nil, nil, fmt.Errorf("%w: header is not valid JSON: %v", ErrParse, err)
 	}
 	if (h.Alg != algHeader && h.Alg != algDirect) || h.Enc != encHeader {
-		return JWK{}, "", fmt.Errorf("%w: alg/enc %q/%q", ErrUnsupported, h.Alg, h.Enc)
+		return JWK{}, "", nil, nil, fmt.Errorf("%w: alg/enc %q/%q", ErrUnsupported, h.Alg, h.Enc)
 	}
 	if h.Zip != "" {
-		return JWK{}, "", fmt.Errorf("%w: zip is not part of the profile", ErrUnsupported)
+		return JWK{}, "", nil, nil, fmt.Errorf("%w: zip is not part of the profile", ErrUnsupported)
 	}
 	if h.D != nil {
-		return JWK{}, "", errors.New("jose: header carries a private key member (d)")
+		return JWK{}, "", nil, nil, errors.New("jose: header carries a private key member (d)")
 	}
 	if h.Jku != "" || h.X5u != "" || h.Jwk != nil {
-		return JWK{}, "", fmt.Errorf("%w: remote key members (jku/x5u/jwk) are refused", ErrUnsupported)
+		return JWK{}, "", nil, nil, fmt.Errorf("%w: remote key members (jku/x5u/jwk) are refused", ErrUnsupported)
 	}
 	if h.Epk == nil {
-		return JWK{}, "", fmt.Errorf("%w: header has no epk", ErrParse)
+		return JWK{}, "", nil, nil, fmt.Errorf("%w: header has no epk", ErrParse)
 	}
-	return *h.Epk, h.Alg, nil
+	apu, err = unb64(h.Apu)
+	if err != nil {
+		return JWK{}, "", nil, nil, fmt.Errorf("%w: apu is not base64url: %v", ErrParse, err)
+	}
+	apv, err = unb64(h.Apv)
+	if err != nil {
+		return JWK{}, "", nil, nil, fmt.Errorf("%w: apv is not base64url: %v", ErrParse, err)
+	}
+	return *h.Epk, h.Alg, apu, apv, nil
 }
 
 // Encrypt seals plaintext to the recipient's P-256 public JWK under the
@@ -202,7 +210,7 @@ func EncryptDirect(recipientJWK JWK, plaintext []byte) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("jose: ecdh: %w", err)
 	}
-	cek, err := concatKDF(shared, []byte(algDirect), 256)
+	cek, err := concatKDF(shared, []byte(encHeader), nil, nil, 256)
 	if err != nil {
 		return "", err
 	}
@@ -273,7 +281,7 @@ func encryptWithHeader(recipientJWK JWK, plaintext []byte, hdr []byte) (string, 
 	if err != nil {
 		return "", fmt.Errorf("jose: ecdh: %w", err)
 	}
-	kek, err := concatKDF(shared, []byte(algHeader), 256)
+	kek, err := concatKDF(shared, []byte(algHeader), nil, nil, 256)
 	if err != nil {
 		return "", err
 	}
@@ -336,7 +344,7 @@ func Decrypt(recipient *JWK, token string) ([]byte, error) {
 	if err != nil {
 		return nil, fmt.Errorf("%w: header is not base64url: %v", ErrParse, err)
 	}
-	epk, alg, err := parseHeader(hdrJSON)
+	epk, alg, apu, apv, err := parseHeader(hdrJSON)
 	if err != nil {
 		return nil, err
 	}
@@ -385,10 +393,12 @@ func Decrypt(recipient *JWK, token string) ([]byte, error) {
 	if err != nil {
 		return nil, fmt.Errorf("%w: ecdh: %v", ErrDecrypt, err)
 	}
-	// ConcatKDF's Otherinfo: alg | apu(∅) | apv(∅) — neither member is in the
-	// header. The algorithm identifier is the received alg, so direct agreement
-	// derives the CEK itself under "ECDH-ES".
-	derived, err := concatKDF(shared, []byte(alg), 256)
+	// RFC 7518 §4.6.2: AlgorithmID is enc for direct agreement, alg for wrapping.
+	algorithmID := alg
+	if alg == algDirect {
+		algorithmID = encHeader
+	}
+	derived, err := concatKDF(shared, []byte(algorithmID), apu, apv, 256)
 	if err != nil {
 		return nil, err
 	}
@@ -426,20 +436,16 @@ func newGCM(key []byte) (cipher.AEAD, error) {
 }
 
 // concatKDF is the NIST SP 800-56A Concat KDF per RFC 7518 §4.6.2 with
-// SHA-256. Otherinfo = len(alg) | alg | len(apu)=0 | apu(∅) | len(apv)=0 |
-// apv(∅) | SuppPubInfo = 32-bit key length — every field of §4.6.2 is
-// present, including the key-length round-trip jwcrypto and every
-// conformant JOSE library write.
-func concatKDF(z, alg []byte, keyLenBits int) ([]byte, error) {
-	otherinfo := make([]byte, 0, 4+len(alg)+4+4+4)
+// SHA-256. AlgorithmID and the decoded party information are length-prefixed;
+// SuppPubInfo is the 32-bit key length and SuppPrivInfo is empty.
+func concatKDF(z, alg, apu, apv []byte, keyLenBits int) ([]byte, error) {
+	otherinfo := make([]byte, 0, 4+len(alg)+4+len(apu)+4+len(apv)+4)
 	var u32 [4]byte
-	binary.BigEndian.PutUint32(u32[:], uint32(len(alg)))
-	otherinfo = append(otherinfo, u32[:]...)
-	otherinfo = append(otherinfo, alg...)
-	binary.BigEndian.PutUint32(u32[:], 0) // apu length: empty
-	otherinfo = append(otherinfo, u32[:]...)
-	binary.BigEndian.PutUint32(u32[:], 0) // apv length: empty
-	otherinfo = append(otherinfo, u32[:]...)
+	for _, info := range [][]byte{alg, apu, apv} {
+		binary.BigEndian.PutUint32(u32[:], uint32(len(info)))
+		otherinfo = append(otherinfo, u32[:]...)
+		otherinfo = append(otherinfo, info...)
+	}
 	binary.BigEndian.PutUint32(u32[:], uint32(keyLenBits)) // SuppPubInfo
 	otherinfo = append(otherinfo, u32[:]...)
 

@@ -8,14 +8,9 @@ import (
 	"testing"
 )
 
-// directToken builds a compact JWE under the HAIP profile the wallet actually
-// sends: alg=ECDH-ES (direct key agreement, no key wrap), enc=A256GCM, empty
-// encrypted-key segment, CEK = ConcatKDF(SHA-256, Z, "ECDH-ES", keylen=256).
-//
-// It is assembled here from the RFC 7518 §4.6 steps rather than by calling the
-// code under test, so a pass cannot be an artefact of the implementation
-// agreeing with itself: the only shared helpers are the RFC-pinned primitives
-// (b64, concatKDF, newGCM) whose vectors are tested elsewhere.
+// directToken assembles a direct ECDH-ES / A256GCM token with an empty
+// encrypted-key segment. It shares concatKDF and other primitives with the
+// implementation; TestJWEDecryptsJWCrypto supplies the independent check.
 func directToken(t *testing.T, recipient JWK, plaintext []byte) (string, error) {
 	t.Helper()
 	recipPub, err := recipient.ECDHKey()
@@ -34,8 +29,8 @@ func directToken(t *testing.T, recipient JWK, plaintext []byte) (string, error) 
 		t.Fatalf("ecdh: %v", err)
 	}
 	// Direct agreement: the derived key IS the CEK, and the algorithm
-	// identifier in OtherInfo is "ECDH-ES" (not "ECDH-ES+A256KW").
-	cek, err := concatKDF(shared, []byte("ECDH-ES"), 256)
+	// identifier in OtherInfo is the content-encryption algorithm, "A256GCM".
+	cek, err := concatKDF(shared, []byte("A256GCM"), nil, nil, 256)
 	if err != nil {
 		t.Fatalf("kdf: %v", err)
 	}
