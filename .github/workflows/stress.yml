@@ -1,0 +1,49 @@
+name: Emulator stress (temporary)
+on: push
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@748248ddd2a24f49513d8f472f81c3a07d4d50e1 # v4.4.4
+      - run: ./gradlew :app:assembleLocal_mocks
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: apk
+          path: app/build/outputs/apk/local_mocks/*.apk
+          if-no-files-found: error
+          retention-days: 1
+  surface:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        n: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - run: gh run download "$GITHUB_RUN_ID" -n apk -D apk
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Prepare (the exact step from app.yml)
+        run: |
+          yq '.jobs.invocation-surface.steps[] | select(.name == "Prepare Android 35 runtime") | .run' .github/app.yml > "$RUNNER_TEMP/prepare.sh"
+          bash -e "$RUNNER_TEMP/prepare.sh"
+      - run: adb install -r apk/*.apk
+      - run: python3 -u tests/test_av_vci_android.py
+      - if: always()
+        run: |
+          adb shell settings get global hide_error_dialogs
+          adb logcat -d -s ActivityManager:E | grep 'ANR in' || echo "no ANR"
